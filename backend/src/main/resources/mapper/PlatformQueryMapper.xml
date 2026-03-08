@@ -1,0 +1,532 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.brandable.backend.mapper.PlatformQueryMapper">
+
+    <select id="studentGrades" resultType="map">
+        select g.id, c.course_name, g.term, g.score, g.gpa, g.published
+        from grade g
+        join course c on c.id = g.course_id
+        where g.student_id = #{studentId}
+        <if test="term != null and term != ''">
+            and g.term = #{term}
+        </if>
+        order by g.id desc
+    </select>
+
+    <select id="studentExams" resultType="map">
+        select e.id, e.exam_name, c.course_name, e.exam_time, cr.room_no
+        from exam_student es
+        join exam e on e.id = es.exam_id
+        join course c on c.id = e.course_id
+        left join classroom cr on cr.id = e.classroom_id
+        where es.student_id = #{studentId}
+        <if test="term != null and term != ''">
+            and c.term = #{term}
+        </if>
+        order by e.exam_time
+    </select>
+
+    <select id="studentSchedules" resultType="map">
+        select cs.id, c.course_name, cs.weekday, cs.lesson_slot, cs.week_range, cr.room_no
+        from student_course sc
+        join course_schedule cs on cs.course_id = sc.course_id and cs.term = sc.term
+        join course c on c.id = sc.course_id
+        left join classroom cr on cr.id = cs.classroom_id
+        where sc.student_id = #{studentId}
+        order by cs.weekday, cs.lesson_slot
+    </select>
+
+    <select id="emptyClassrooms" resultType="map">
+        select cr.id, cr.building, cr.room_no, cr.capacity, cr.room_type
+        from classroom cr
+        where not exists (
+            select 1 from course_schedule cs
+            where cs.classroom_id = cr.id and cs.weekday = #{weekday} and cs.lesson_slot = #{lessonSlot}
+        )
+        order by cr.building, cr.room_no
+    </select>
+
+    <select id="teacherSchedules" resultType="map">
+        select cs.id, c.course_name, cs.weekday, cs.lesson_slot, cs.week_range, cr.room_no
+        from course_teacher ct
+        join course_schedule cs on cs.course_id = ct.course_id and cs.term = ct.term
+        join course c on c.id = ct.course_id
+        left join classroom cr on cr.id = cs.classroom_id
+        where ct.teacher_id = #{teacherId}
+        <if test="term != null and term != ''">
+            and ct.term = #{term}
+        </if>
+        order by cs.weekday, cs.lesson_slot
+    </select>
+
+    <select id="teacherCourses" resultType="map">
+        select c.id, c.course_no, c.course_name, ct.term
+        from course_teacher ct
+        join course c on c.id = ct.course_id
+        where ct.teacher_id = #{teacherId}
+        <if test="term != null and term != ''">
+            and ct.term = #{term}
+        </if>
+    </select>
+
+    <select id="teacherGrades" resultType="map">
+        select g.id, u.username as student_no, u.full_name, g.score, g.gpa, g.term, g.published
+        from grade g
+        join sys_user u on u.id = g.student_id
+        where g.course_id = #{courseId} and exists (
+            select 1 from course_teacher ct where ct.course_id = g.course_id and ct.teacher_id = #{teacherId}
+        )
+        <if test="term != null and term != ''">
+            and g.term = #{term}
+        </if>
+        order by g.id desc
+    </select>
+
+    <select id="teacherCourseStudents" resultType="map">
+        select u.id as student_id,
+               u.username as student_no,
+               u.full_name,
+               sc.term,
+               g.score,
+               g.gpa
+        from student_course sc
+        join sys_user u on u.id = sc.student_id
+        left join grade g on g.student_id = sc.student_id and g.course_id = sc.course_id and g.term = sc.term
+        where sc.course_id = #{courseId}
+          and sc.term = #{term}
+          and exists (
+              select 1 from course_teacher ct where ct.course_id = sc.course_id and ct.teacher_id = #{teacherId} and ct.term = #{term}
+          )
+        order by u.username
+    </select>
+
+    <select id="teacherCourseCount" resultType="int">
+        select count(1)
+        from course_teacher
+        where teacher_id = #{teacherId} and course_id = #{courseId} and term = #{term}
+    </select>
+
+    <select id="gradeCount" resultType="int">
+        select count(1)
+        from grade
+        where student_id = #{studentId} and course_id = #{courseId} and term = #{term}
+    </select>
+
+    <update id="updateGrade">
+        update grade
+        set score = #{score}, gpa = #{gpa}, updated_at = now()
+        where student_id = #{studentId} and course_id = #{courseId} and term = #{term}
+    </update>
+
+    <insert id="insertGrade">
+        insert into grade(student_id, course_id, term, score, gpa, published, created_by, created_at, updated_at)
+        values(#{studentId}, #{courseId}, #{term}, #{score}, #{gpa}, 0, #{teacherId}, now(), now())
+    </insert>
+
+    <select id="teacherExams" resultType="map">
+        select e.id, e.exam_name, c.course_name, e.exam_time, cr.room_no
+        from exam e
+        join course c on c.id = e.course_id
+        left join classroom cr on cr.id = e.classroom_id
+        where e.invigilator_id = #{teacherId}
+        <if test="term != null and term != ''">
+            and c.term = #{term}
+        </if>
+        order by e.exam_time
+    </select>
+
+    <select id="terms" resultType="string">
+        select distinct term
+        from course
+        where term is not null and term != ''
+        order by term desc
+    </select>
+
+    <select id="merchants" resultType="map">
+        select m.id, m.name, s.type_name, m.phone, m.address, m.business_hours, m.status
+        from merchant m
+        left join service_type s on s.id = m.type_id
+        where m.status = 'UP'
+        order by m.sort_no, m.id desc
+    </select>
+
+    <select id="homeBanners" resultType="map">
+        select id, image_url, link_url, title
+        from banner
+        where enabled = 1
+        order by sort_no, id desc
+        limit 5
+    </select>
+
+    <select id="homeAnnouncements" resultType="map">
+        select id, title, content, start_time, end_time
+        from announcement
+        where status = 'ACTIVE'
+        order by id desc
+        limit 6
+    </select>
+
+    <select id="forumPosts" resultType="map">
+        select p.id,
+               p.title,
+               p.content,
+               p.section_id,
+               u.full_name as author,
+               p.created_at,
+               (select count(1) from forum_reply r where r.post_id = p.id and r.status = 'NORMAL') as reply_count,
+               (select count(1) from forum_post_like l where l.post_id = p.id) as like_count
+        from forum_post p
+        join sys_user u on u.id = p.user_id
+        where p.status = 'NORMAL'
+        order by p.is_top desc, p.id desc
+    </select>
+
+    <select id="forumSections" resultType="map">
+        select id, name
+        from forum_section
+        order by id
+    </select>
+
+    <select id="forumPostsPaged" resultType="map">
+        select p.id,
+               p.title,
+               p.content,
+               p.section_id,
+               u.full_name as author,
+               p.created_at,
+               (select count(1) from forum_reply r where r.post_id = p.id and r.status = 'NORMAL') as reply_count,
+               (select count(1) from forum_post_like l where l.post_id = p.id) as like_count,
+               (select count(1) from forum_post_like l where l.post_id = p.id and l.user_id = #{userId}) as liked,
+               (select count(1) from forum_post_favorite f where f.post_id = p.id and f.user_id = #{userId}) as favorited
+        from forum_post p
+        join sys_user u on u.id = p.user_id
+        where p.status = 'NORMAL'
+          <if test="sectionId != null and sectionId > 0">
+              and p.section_id = #{sectionId}
+          </if>
+          <if test="keyword != null and keyword != ''">
+              and (p.title like concat('%', #{keyword}, '%') or p.content like concat('%', #{keyword}, '%'))
+          </if>
+        order by p.is_top desc, p.id desc
+        limit #{offset}, #{pageSize}
+    </select>
+
+    <select id="forumPostsPagedCount" resultType="int">
+        select count(1)
+        from forum_post p
+        where p.status = 'NORMAL'
+          <if test="sectionId != null and sectionId > 0">
+              and p.section_id = #{sectionId}
+          </if>
+          <if test="keyword != null and keyword != ''">
+              and (p.title like concat('%', #{keyword}, '%') or p.content like concat('%', #{keyword}, '%'))
+          </if>
+    </select>
+
+    <select id="forumPostDetail" resultType="map">
+        select p.id, p.title, p.content, u.full_name as author, p.created_at
+        from forum_post p
+        join sys_user u on u.id = p.user_id
+        where p.id = #{id} and p.status = 'NORMAL'
+        limit 1
+    </select>
+
+    <select id="forumReplies" resultType="map">
+        select r.id, r.content, r.created_at, u.full_name as author
+        from forum_reply r
+        join sys_user u on u.id = r.user_id
+        where r.post_id = #{postId} and r.status = 'NORMAL'
+        order by r.id
+    </select>
+
+    <insert id="createForumPost">
+        insert into forum_post(section_id, user_id, title, content, is_top, is_featured, status, created_at)
+        values(#{sectionId}, #{userId}, #{title}, #{content}, 0, 0, 'NORMAL', now())
+    </insert>
+
+    <insert id="createForumReply">
+        insert into forum_reply(post_id, user_id, content, status, created_at)
+        values(#{postId}, #{userId}, #{content}, 'NORMAL', now())
+    </insert>
+
+    <select id="forumPostLikeExists" resultType="int">
+        select count(1)
+        from forum_post_like
+        where post_id = #{postId} and user_id = #{userId}
+    </select>
+
+    <insert id="createForumLike">
+        insert into forum_post_like(post_id, user_id, created_at)
+        values(#{postId}, #{userId}, now())
+    </insert>
+
+    <delete id="deleteForumLike">
+        delete from forum_post_like
+        where post_id = #{postId} and user_id = #{userId}
+    </delete>
+
+    <select id="forumPostFavoriteExists" resultType="int">
+        select count(1)
+        from forum_post_favorite
+        where post_id = #{postId} and user_id = #{userId}
+    </select>
+
+    <insert id="createForumFavorite">
+        insert into forum_post_favorite(post_id, user_id, created_at)
+        values(#{postId}, #{userId}, now())
+    </insert>
+
+    <delete id="deleteForumFavorite">
+        delete from forum_post_favorite
+        where post_id = #{postId} and user_id = #{userId}
+    </delete>
+
+    <select id="myForumPosts" resultType="map">
+        select p.id, p.title, p.status, p.created_at,
+               (select count(1) from forum_reply r where r.post_id = p.id and r.status = 'NORMAL') as reply_count,
+               (select count(1) from forum_post_like l where l.post_id = p.id) as like_count
+        from forum_post p
+        where p.user_id = #{userId}
+        order by p.id desc
+    </select>
+
+    <select id="myForumReplies" resultType="map">
+        select r.id, r.content, r.created_at, p.id as post_id, p.title as post_title
+        from forum_reply r
+        join forum_post p on p.id = r.post_id
+        where r.user_id = #{userId}
+        order by r.id desc
+    </select>
+
+    <select id="myForumNotifications" resultType="map">
+        select r.id,
+               p.id as post_id,
+               p.title as post_title,
+               u.full_name as replier,
+               r.content,
+               r.created_at
+        from forum_reply r
+        join forum_post p on p.id = r.post_id
+        join sys_user u on u.id = r.user_id
+        where p.user_id = #{userId}
+          and r.user_id != #{userId}
+          and r.status = 'NORMAL'
+          and p.status = 'NORMAL'
+        order by r.id desc
+        limit 30
+    </select>
+
+    <insert id="createReservation">
+        insert into reservation(user_id, merchant_id, reserve_time, people_count, remark, status, created_at)
+        values(#{userId}, #{merchantId}, #{reserveTime}, #{peopleCount}, #{remark}, 'PENDING', now())
+    </insert>
+
+    <select id="myReservations" resultType="map">
+        select r.id, r.reserve_time, r.people_count, r.remark, r.status, r.created_at, m.name as merchant_name
+        from reservation r
+        join merchant m on m.id = r.merchant_id
+        where r.user_id = #{userId}
+        order by r.id desc
+    </select>
+
+    <insert id="createReview">
+        insert into review(user_id, merchant_id, rating, content, status, created_at)
+        values(#{userId}, #{merchantId}, #{rating}, #{content}, 'NORMAL', now())
+    </insert>
+
+    <select id="merchantReviews" resultType="map">
+        select r.id, r.rating, r.content, r.created_at, u.full_name as author
+        from review r
+        join sys_user u on u.id = r.user_id
+        where r.merchant_id = #{merchantId} and r.status = 'NORMAL'
+        order by r.id desc
+    </select>
+
+    <select id="merchantFavoriteExists" resultType="int">
+        select count(1)
+        from merchant_favorite
+        where user_id = #{userId} and merchant_id = #{merchantId}
+    </select>
+
+    <insert id="createMerchantFavorite">
+        insert into merchant_favorite(user_id, merchant_id, created_at)
+        values(#{userId}, #{merchantId}, now())
+    </insert>
+
+    <delete id="deleteMerchantFavorite">
+        delete from merchant_favorite
+        where user_id = #{userId} and merchant_id = #{merchantId}
+    </delete>
+
+    <select id="myFavoriteMerchants" resultType="map">
+        select m.id, m.name, s.type_name, m.phone, m.address, m.business_hours, mf.created_at as favored_at
+        from merchant_favorite mf
+        join merchant m on m.id = mf.merchant_id
+        left join service_type s on s.id = m.type_id
+        where mf.user_id = #{userId}
+        order by mf.id desc
+    </select>
+
+    <select id="countMyForumNotifications" resultType="int">
+        select count(1)
+        from forum_reply r
+        join forum_post p on p.id = r.post_id
+        where p.user_id = #{userId}
+          and r.user_id != #{userId}
+          and r.status = 'NORMAL'
+          and p.status = 'NORMAL'
+    </select>
+
+    <select id="countMyFavoriteMerchants" resultType="int">
+        select count(1)
+        from merchant_favorite
+        where user_id = #{userId}
+    </select>
+
+    <select id="countMyPendingReservations" resultType="int">
+        select count(1)
+        from reservation
+        where user_id = #{userId} and status = 'PENDING'
+    </select>
+
+    <select id="countUpcomingStudentExams14" resultType="int">
+        select count(1)
+        from exam_student es
+        join exam e on e.id = es.exam_id
+        where es.student_id = #{studentId}
+          and e.exam_time between now() and date_add(now(), interval 14 day)
+    </select>
+
+    <select id="countTodayStudentCourses" resultType="int">
+        select count(1)
+        from student_course sc
+        join course_schedule cs on cs.course_id = sc.course_id and cs.term = sc.term
+        where sc.student_id = #{studentId}
+          and cs.weekday = #{weekday}
+    </select>
+
+    <select id="countUpcomingTeacherExams14" resultType="int">
+        select count(1)
+        from exam e
+        where e.invigilator_id = #{teacherId}
+          and e.exam_time between now() and date_add(now(), interval 14 day)
+    </select>
+
+    <select id="countTodayTeacherSchedules" resultType="int">
+        select count(1)
+        from course_teacher ct
+        join course_schedule cs on cs.course_id = ct.course_id and cs.term = ct.term
+        where ct.teacher_id = #{teacherId}
+          and cs.weekday = #{weekday}
+    </select>
+
+    <select id="countPendingAdminRegistrations" resultType="int">
+        select count(1)
+        from sys_user
+        where role_code = 'admin' and status = 'PENDING'
+    </select>
+
+    <select id="adminUsers" resultType="map">
+        select id, username, full_name, role_code, department, status
+        from sys_user
+        order by id
+    </select>
+
+    <insert id="insertAdminUser">
+        insert into sys_user(username, full_name, password_hash, role_code, department, status, created_at, updated_at)
+        values(#{username}, #{fullName}, #{passwordHash}, #{roleCode}, #{department}, #{status}, now(), now())
+    </insert>
+
+    <update id="updateAdminUser">
+        update sys_user
+        set full_name = #{fullName},
+            role_code = #{roleCode},
+            department = #{department},
+            status = #{status},
+            updated_at = now()
+        where id = #{id}
+    </update>
+
+    <select id="adminCourses" resultType="map">
+        select c.id, c.course_no, c.course_name, c.credit, c.term, c.status, u.full_name as teacher_name
+        from course c
+        left join sys_user u on u.id = c.teacher_id
+        order by c.id
+    </select>
+
+    <insert id="insertAdminCourse">
+        insert into course(course_no, course_name, credit, teacher_id, term, status)
+        values(#{courseNo}, #{courseName}, #{credit}, #{teacherId}, #{term}, #{status})
+    </insert>
+
+    <update id="updateAdminCourse">
+        update course
+        set course_no = #{courseNo},
+            course_name = #{courseName},
+            credit = #{credit},
+            teacher_id = #{teacherId},
+            term = #{term},
+            status = #{status}
+        where id = #{id}
+    </update>
+
+    <select id="adminSchedules" resultType="map">
+        select cs.id, c.course_name, cs.weekday, cs.lesson_slot, cs.week_range, cr.room_no
+        from course_schedule cs
+        join course c on c.id = cs.course_id
+        left join classroom cr on cr.id = cs.classroom_id
+        order by cs.id
+    </select>
+
+    <select id="adminMerchants" resultType="map">
+        select m.id, m.name, m.type_id, s.type_name, m.phone, m.address, m.business_hours, m.sort_no, m.status
+        from merchant m
+        left join service_type s on s.id = m.type_id
+        order by m.id
+    </select>
+
+    <insert id="insertAdminMerchant">
+        insert into merchant(name, type_id, phone, address, business_hours, status, sort_no)
+        values(#{name}, #{typeId}, #{phone}, #{address}, #{businessHours}, #{status}, #{sortNo})
+    </insert>
+
+    <update id="updateAdminMerchant">
+        update merchant
+        set name = #{name},
+            type_id = #{typeId},
+            phone = #{phone},
+            address = #{address},
+            business_hours = #{businessHours},
+            status = #{status},
+            sort_no = #{sortNo}
+        where id = #{id}
+    </update>
+
+    <select id="adminForumPosts" resultType="map">
+        select p.id, p.title, u.full_name as author, p.status, p.created_at
+        from forum_post p
+        join sys_user u on u.id = p.user_id
+        order by p.id desc
+    </select>
+
+    <update id="updateForumPostStatus">
+        update forum_post
+        set status = #{status}
+        where id = #{id}
+    </update>
+
+    <select id="pendingAdminRegistrations" resultType="map">
+        select id, username, full_name, department, created_at, status
+        from sys_user
+        where role_code = 'admin' and status = 'PENDING'
+        order by id desc
+    </select>
+
+    <update id="updateUserStatus">
+        update sys_user
+        set status = #{status}, updated_at = now()
+        where id = #{id}
+    </update>
+</mapper>
