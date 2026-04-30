@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.Map;
 
 @RestController
@@ -39,22 +40,28 @@ public class AuthController {
                 new UsernamePasswordAuthenticationToken(request.getUsername(), request.getPassword()));
         UserPrincipal principal = (UserPrincipal) authentication.getPrincipal();
         String token = jwtService.generateToken(principal);
-        return ApiResponse.ok(new LoginResponse(token, principal.getRole(), Map.of(
-                "id", principal.getId(),
-                "username", principal.getUsername(),
-                "fullName", principal.getFullName(),
-                "department", principal.getDepartment(),
-                "role", principal.getRole()
-        )));
+        Map<String, Object> userInfo = new HashMap<>();
+        userInfo.put("id", principal.getId());
+        userInfo.put("username", principal.getUsername());
+        userInfo.put("fullName", principal.getFullName());
+        userInfo.put("department", principal.getDepartment());
+        userInfo.put("className", principal.getClassName());
+        userInfo.put("studentNo", principal.getStudentNo());
+        userInfo.put("merchantId", principal.getMerchantId());
+        userInfo.put("role", principal.getRole());
+        return ApiResponse.ok(new LoginResponse(token, principal.getRole(), userInfo));
     }
 
     @PostMapping("/register")
     public ApiResponse<Map<String, Object>> register(@Valid @RequestBody RegisterRequest request) {
-        if (!"student".equals(request.getRole()) && !"admin".equals(request.getRole())) {
-            return ApiResponse.fail("Role must be student or admin");
+        if (!"student".equals(request.getRole()) && !"teacher".equals(request.getRole())) {
+            return ApiResponse.fail("Role must be student or teacher");
         }
         if (sysUserMapper.findByUsername(request.getUsername()) != null) {
             return ApiResponse.fail("Username already exists");
+        }
+        if ("student".equals(request.getRole()) && (request.getStudentNo() == null || request.getStudentNo().isBlank())) {
+            return ApiResponse.fail("Student number is required");
         }
 
         SysUser user = new SysUser();
@@ -63,7 +70,9 @@ public class AuthController {
         user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
         user.setRoleCode(request.getRole());
         user.setDepartment(request.getDepartment());
-        user.setStatus("admin".equals(request.getRole()) ? "PENDING" : "ENABLED");
+        user.setClassName(request.getClassName());
+        user.setStudentNo(request.getStudentNo());
+        user.setStatus("ENABLED");
         user.setCreatedAt(LocalDateTime.now());
         user.setUpdatedAt(LocalDateTime.now());
         sysUserMapper.insert(user);
@@ -72,19 +81,22 @@ public class AuthController {
                 "username", user.getUsername(),
                 "role", user.getRoleCode(),
                 "status", user.getStatus(),
-                "message", "admin".equals(user.getRoleCode()) ? "Admin registration pending approval" : "Registration successful"
+                "message", "Registration successful"
         ));
     }
 
     @GetMapping("/profile")
     public ApiResponse<Map<String, Object>> profile() {
         UserPrincipal user = UserContext.currentUser();
-        return ApiResponse.ok(Map.of(
-                "id", user.getId(),
-                "username", user.getUsername(),
-                "fullName", user.getFullName(),
-                "department", user.getDepartment(),
-                "role", user.getRole()
-        ));
+        Map<String, Object> profile = new HashMap<>();
+        profile.put("id", user.getId());
+        profile.put("username", user.getUsername());
+        profile.put("fullName", user.getFullName());
+        profile.put("department", user.getDepartment());
+        profile.put("className", user.getClassName());
+        profile.put("studentNo", user.getStudentNo());
+        profile.put("merchantId", user.getMerchantId());
+        profile.put("role", user.getRole());
+        return ApiResponse.ok(profile);
     }
 }

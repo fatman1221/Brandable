@@ -32,13 +32,13 @@ public class AdminController {
 
     @PostMapping("/users")
     public ApiResponse<String> createUser(@Valid @RequestBody AdminUserUpsertRequest request) {
-        queryService.createAdminUser(request.getUsername(), request.getFullName(), request.getRoleCode(), request.getDepartment(), request.getStatus());
+        queryService.createAdminUser(request.getUsername(), request.getFullName(), request.getRoleCode(), request.getDepartment(), request.getMerchantId(), request.getStatus());
         return ApiResponse.ok("created");
     }
 
     @PutMapping("/users/{id}")
     public ApiResponse<String> updateUser(@PathVariable Long id, @Valid @RequestBody AdminUserUpsertRequest request) {
-        queryService.updateAdminUser(id, request.getFullName(), request.getRoleCode(), request.getDepartment(), request.getStatus());
+        queryService.updateAdminUser(id, request.getFullName(), request.getRoleCode(), request.getDepartment(), request.getMerchantId(), request.getStatus());
         return ApiResponse.ok("updated");
     }
 
@@ -62,6 +62,18 @@ public class AdminController {
     @GetMapping("/schedules")
     public ApiResponse<List<Map<String, Object>>> schedules() {
         return ApiResponse.ok(queryService.adminSchedules());
+    }
+    @PutMapping("/schedules/{id}")
+    public ApiResponse<String> updateSchedule(@PathVariable Long id, @RequestBody Map<String, Object> request) {
+        queryService.updateAdminSchedule(
+                id,
+                Long.valueOf(String.valueOf(request.get("classroomId"))),
+                Integer.valueOf(String.valueOf(request.get("weekday"))),
+                String.valueOf(request.get("lessonSlot")),
+                String.valueOf(request.get("weekRange")),
+                String.valueOf(request.get("term"))
+        );
+        return ApiResponse.ok("updated");
     }
 
     @GetMapping("/merchants")

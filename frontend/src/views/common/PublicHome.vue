@@ -17,7 +17,7 @@
       <el-carousel height="100vh" trigger="click" :interval="4500">
         <el-carousel-item v-for="b in displayBanners" :key="b.id || b.title">
           <a :href="b.link_url || '#'" target="_blank" rel="noreferrer" class="slide">
-            <img :src="b.image_url" :alt="b.title" />
+            <img :src="b.image_url" :alt="b.title" @error="onBannerError" />
             <div class="mask">
               <div class="content">
                 <p class="kicker">HIT YOUTH STREET</p>
@@ -56,12 +56,13 @@ import { computed, reactive } from 'vue'
 import http from '../../api/http'
 
 const overview = reactive({ banners: [], announcements: [], forumPosts: [], merchants: [] })
+const campusBanner = '/home-campus.png'
 
 const fallbackBanners = [
   {
     id: 'f1',
     title: '工大青年街春季活动周',
-    image_url: 'https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=2000&q=80',
+    image_url: campusBanner,
     link_url: '#',
   },
   {
@@ -72,7 +73,22 @@ const fallbackBanners = [
   },
 ]
 
-const displayBanners = computed(() => (overview.banners?.length ? overview.banners : fallbackBanners))
+const displayBanners = computed(() => {
+  const list = overview.banners?.length ? overview.banners : fallbackBanners
+  return list.map((b) => {
+    const image = String(b.image_url || '')
+    if (image.includes('photo-1491553895911-0055eca6402d') || String(b.title || '').includes('春季活动')) {
+      return { ...b, image_url: campusBanner }
+    }
+    return b
+  })
+})
+
+const onBannerError = (event) => {
+  if (event?.target) {
+    event.target.src = campusBanner
+  }
+}
 
 const load = async () => {
   const res = await http.get('/home/overview')

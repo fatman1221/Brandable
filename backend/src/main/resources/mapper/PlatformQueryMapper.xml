@@ -29,14 +29,38 @@
     </select>
 
     <select id="studentSchedules" resultType="map">
-        select cs.id, c.course_name, cs.weekday, cs.lesson_slot, cs.week_range, cr.room_no
+        select cs.id, c.id as course_id, c.course_name, c.term, t.full_name as teacher_name, cs.weekday, cs.lesson_slot, cs.week_range, cr.room_no
         from student_course sc
         join course_schedule cs on cs.course_id = sc.course_id and cs.term = sc.term
         join course c on c.id = sc.course_id
+        left join sys_user t on t.id = c.teacher_id
         left join classroom cr on cr.id = cs.classroom_id
         where sc.student_id = #{studentId}
         order by cs.weekday, cs.lesson_slot
     </select>
+
+    <select id="availableCoursesForStudent" resultType="map">
+        select c.id, c.course_no, c.course_name, c.term, u.full_name as teacher_name
+        from course c
+        left join sys_user u on u.id = c.teacher_id
+        where c.status = 'OPEN'
+          and not exists (
+              select 1 from student_course sc where sc.student_id = #{studentId} and sc.course_id = c.id and sc.term = c.term
+          )
+          <if test="keyword != null and keyword != ''">
+              and c.course_name like concat('%', #{keyword}, '%')
+          </if>
+        order by c.id desc
+    </select>
+
+    <select id="studentCourseExists" resultType="int">
+        select count(1) from student_course where student_id = #{studentId} and course_id = #{courseId} and term = #{term}
+    </select>
+
+    <insert id="insertStudentCourse">
+        insert into student_course(student_id, course_id, term)
+        values(#{studentId}, #{courseId}, #{term})
+    </insert>
 
     <select id="emptyClassrooms" resultType="map">
         select cr.id, cr.building, cr.room_no, cr.capacity, cr.room_type
@@ -49,23 +73,62 @@
     </select>
 
     <select id="teacherSchedules" resultType="map">
-        select cs.id, c.course_name, cs.weekday, cs.lesson_slot, cs.week_range, cr.room_no
+        select cs.id, c.id as course_id, c.course_name, c.term, cs.classroom_id, cs.weekday, cs.lesson_slot, cs.week_range, cr.room_no
         from course_teacher ct
         join course_schedule cs on cs.course_id = ct.course_id and cs.term = ct.term
         join course c on c.id = ct.course_id
         left join classroom cr on cr.id = cs.classroom_id
         where ct.teacher_id = #{teacherId}
+          and c.teacher_id = #{teacherId}
         <if test="term != null and term != ''">
             and ct.term = #{term}
         </if>
         order by cs.weekday, cs.lesson_slot
     </select>
 
+    <select id="teacherScheduleOptions" resultType="map">
+        select c.id as course_id, c.course_name, ct.term
+        from course_teacher ct
+        join course c on c.id = ct.course_id
+        where ct.teacher_id = #{teacherId}
+          and c.teacher_id = #{teacherId}
+        <if test="term != null and term != ''">
+            and ct.term = #{term}
+        </if>
+        order by c.id desc
+    </select>
+
+    <insert id="insertTeacherSchedule">
+        insert into course_schedule(course_id, classroom_id, weekday, lesson_slot, week_range, term)
+        select #{courseId}, #{classroomId}, #{weekday}, #{lessonSlot}, #{weekRange}, #{term}
+        from dual
+        where exists (
+            select 1 from course_teacher ct where ct.teacher_id = #{teacherId} and ct.course_id = #{courseId} and ct.term = #{term}
+        )
+    </insert>
+
+    <update id="updateTeacherSchedule">
+        update course_schedule cs
+        join course_teacher ct on ct.course_id = cs.course_id and ct.term = cs.term
+        set cs.classroom_id = #{classroomId},
+            cs.weekday = #{weekday},
+            cs.lesson_slot = #{lessonSlot},
+            cs.week_range = #{weekRange}
+        where cs.id = #{id} and ct.teacher_id = #{teacherId}
+    </update>
+
+    <delete id="deleteTeacherSchedule">
+        delete cs from course_schedule cs
+        join course_teacher ct on ct.course_id = cs.course_id and ct.term = cs.term
+        where cs.id = #{id} and ct.teacher_id = #{teacherId}
+    </delete>
+
     <select id="teacherCourses" resultType="map">
         select c.id, c.course_no, c.course_name, ct.term
         from course_teacher ct
         join course c on c.id = ct.course_id
         where ct.teacher_id = #{teacherId}
+          and c.teacher_id = #{teacherId}
         <if test="term != null and term != ''">
             and ct.term = #{term}
         </if>
@@ -100,6 +163,40 @@
               select 1 from course_teacher ct where ct.course_id = sc.course_id and ct.teacher_id = #{teacherId} and ct.term = #{term}
           )
         order by u.username
+    </select>
+
+    <insert id="insertTeacherCourseStudent">
+        insert into student_course(student_id, course_id, term)
+        select #{studentId}, #{courseId}, #{term}
+        from dual
+        where exists (
+            select 1 from course_teacher ct
+            where ct.teacher_id = #{teacherId} and ct.course_id = #{courseId} and ct.term = #{term}
+        )
+          and not exists (
+            select 1 from student_course sc
+            where sc.student_id = #{studentId} and sc.course_id = #{courseId} and sc.term = #{term}
+          )
+    </insert>
+
+    <delete id="deleteTeacherCourseStudent">
+        delete sc from student_course sc
+        where sc.student_id = #{studentId}
+          and sc.course_id = #{courseId}
+          and sc.term = #{term}
+          and exists (
+            select 1 from course_teacher ct
+            where ct.teacher_id = #{teacherId} and ct.course_id = #{courseId} and ct.term = #{term}
+          )
+    </delete>
+
+    <select id="searchStudents" resultType="map">
+        select id as student_id, username as student_no, full_name, department, class_name
+        from sys_user
+        where role_code = 'student'
+          and (username like concat('%', #{keyword}, '%') or student_no like concat('%', #{keyword}, '%'))
+        order by id desc
+        limit 20
     </select>
 
     <select id="teacherCourseCount" resultType="int">
@@ -318,6 +415,15 @@
         limit 30
     </select>
 
+    <update id="markForumNotificationsRead">
+        update forum_reply r
+        join forum_post p on p.id = r.post_id
+        set r.notification_read = 1
+        where p.user_id = #{userId}
+          and r.user_id != #{userId}
+          and r.status = 'NORMAL'
+    </update>
+
     <insert id="createReservation">
         insert into reservation(user_id, merchant_id, reserve_time, people_count, remark, status, created_at)
         values(#{userId}, #{merchantId}, #{reserveTime}, #{peopleCount}, #{remark}, 'PENDING', now())
@@ -331,6 +437,12 @@
         order by r.id desc
     </select>
 
+    <update id="markReservationNotificationsRead">
+        update reservation
+        set notification_read = 1
+        where user_id = #{userId}
+    </update>
+
     <insert id="createReview">
         insert into review(user_id, merchant_id, rating, content, status, created_at)
         values(#{userId}, #{merchantId}, #{rating}, #{content}, 'NORMAL', now())
@@ -341,6 +453,14 @@
         from review r
         join sys_user u on u.id = r.user_id
         where r.merchant_id = #{merchantId} and r.status = 'NORMAL'
+        order by r.id desc
+    </select>
+
+    <select id="merchantReservations" resultType="map">
+        select r.id, r.reserve_time, r.people_count, r.remark, r.status, r.created_at, u.full_name as user_name, u.student_no
+        from reservation r
+        join sys_user u on u.id = r.user_id
+        where r.merchant_id = #{merchantId}
         order by r.id desc
     </select>
 
@@ -377,6 +497,7 @@
           and r.user_id != #{userId}
           and r.status = 'NORMAL'
           and p.status = 'NORMAL'
+          and r.notification_read = 0
     </select>
 
     <select id="countMyFavoriteMerchants" resultType="int">
@@ -388,7 +509,7 @@
     <select id="countMyPendingReservations" resultType="int">
         select count(1)
         from reservation
-        where user_id = #{userId} and status = 'PENDING'
+        where user_id = #{userId} and status = 'PENDING' and notification_read = 0
     </select>
 
     <select id="countUpcomingStudentExams14" resultType="int">
@@ -429,14 +550,14 @@
     </select>
 
     <select id="adminUsers" resultType="map">
-        select id, username, full_name, role_code, department, status
+        select id, username, full_name, role_code, department, merchant_id, status
         from sys_user
         order by id
     </select>
 
     <insert id="insertAdminUser">
-        insert into sys_user(username, full_name, password_hash, role_code, department, status, created_at, updated_at)
-        values(#{username}, #{fullName}, #{passwordHash}, #{roleCode}, #{department}, #{status}, now(), now())
+        insert into sys_user(username, full_name, password_hash, role_code, department, merchant_id, status, created_at, updated_at)
+        values(#{username}, #{fullName}, #{passwordHash}, #{roleCode}, #{department}, #{merchantId}, #{status}, now(), now())
     </insert>
 
     <update id="updateAdminUser">
@@ -444,13 +565,14 @@
         set full_name = #{fullName},
             role_code = #{roleCode},
             department = #{department},
+            merchant_id = #{merchantId},
             status = #{status},
             updated_at = now()
         where id = #{id}
     </update>
 
     <select id="adminCourses" resultType="map">
-        select c.id, c.course_no, c.course_name, c.credit, c.term, c.status, u.full_name as teacher_name
+        select c.id, c.course_no, c.course_name, c.credit, c.term, c.status, c.teacher_id, u.full_name as teacher_name
         from course c
         left join sys_user u on u.id = c.teacher_id
         order by c.id
@@ -472,13 +594,32 @@
         where id = #{id}
     </update>
 
+    <delete id="deleteCourseTeachersByCourse">
+        delete from course_teacher where course_id = #{courseId}
+    </delete>
+
+    <insert id="insertCourseTeacher">
+        insert into course_teacher(teacher_id, course_id, term)
+        values(#{teacherId}, #{courseId}, #{term})
+    </insert>
+
     <select id="adminSchedules" resultType="map">
-        select cs.id, c.course_name, cs.weekday, cs.lesson_slot, cs.week_range, cr.room_no
+        select cs.id, cs.course_id, cs.classroom_id, cs.term, c.course_name, cs.weekday, cs.lesson_slot, cs.week_range, cr.room_no
         from course_schedule cs
         join course c on c.id = cs.course_id
         left join classroom cr on cr.id = cs.classroom_id
         order by cs.id
     </select>
+
+    <update id="updateAdminSchedule">
+        update course_schedule
+        set classroom_id = #{classroomId},
+            weekday = #{weekday},
+            lesson_slot = #{lessonSlot},
+            week_range = #{weekRange},
+            term = #{term}
+        where id = #{id}
+    </update>
 
     <select id="adminMerchants" resultType="map">
         select m.id, m.name, m.type_id, s.type_name, m.phone, m.address, m.business_hours, m.sort_no, m.status

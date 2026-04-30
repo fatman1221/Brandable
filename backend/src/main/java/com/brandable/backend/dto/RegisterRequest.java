@@ -14,4 +14,6 @@ public class RegisterRequest {
     @NotBlank
     private String role;
     private String department;
+    private String className;
+    private String studentNo;
 }

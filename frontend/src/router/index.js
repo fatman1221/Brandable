@@ -1,12 +1,14 @@
-﻿import { createRouter, createWebHistory } from 'vue-router'
+import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import LoginView from '../views/common/LoginView.vue'
+import RegisterView from '../views/common/RegisterView.vue'
 import PublicHome from '../views/common/PublicHome.vue'
 import PublicForum from '../views/common/PublicForum.vue'
 import PublicMerchants from '../views/common/PublicMerchants.vue'
 import StudentLayout from '../layouts/StudentLayout.vue'
 import TeacherLayout from '../layouts/TeacherLayout.vue'
 import AdminLayout from '../layouts/AdminLayout.vue'
+import MerchantLayout from '../layouts/MerchantLayout.vue'
 import StudentHome from '../views/student/StudentHome.vue'
 import StudentGrades from '../views/student/StudentGrades.vue'
 import StudentExams from '../views/student/StudentExams.vue'
@@ -26,6 +28,12 @@ import AdminCourses from '../views/admin/AdminCourses.vue'
 import AdminSchedules from '../views/admin/AdminSchedules.vue'
 import AdminMerchants from '../views/admin/AdminMerchants.vue'
 import AdminForumPosts from '../views/admin/AdminForumPosts.vue'
+import MerchantHome from '../views/merchant/MerchantHome.vue'
+
+const roleHomePath = (role) => {
+  if (role === 'merchant') return '/merchant-center'
+  return `/${role || 'student'}`
+}
 
 const router = createRouter({
   history: createWebHistory(),
@@ -34,7 +42,7 @@ const router = createRouter({
     { path: '/forum', name: 'forum-public', component: PublicForum, meta: { public: true } },
     { path: '/merchant', name: 'merchant-public', component: PublicMerchants, meta: { public: true } },
     { path: '/login', name: 'login', component: LoginView, meta: { public: true } },
-    { path: '/register', name: 'register', component: LoginView, meta: { public: true } },
+    { path: '/register', name: 'register', component: RegisterView, meta: { public: true } },
     {
       path: '/student',
       component: StudentLayout,
@@ -75,6 +83,12 @@ const router = createRouter({
         { path: 'forum-posts', component: AdminForumPosts },
       ],
     },
+    {
+      path: '/merchant-center',
+      component: MerchantLayout,
+      meta: { role: 'merchant' },
+      children: [{ path: '', component: MerchantHome }],
+    },
   ],
 })
 
@@ -83,7 +97,7 @@ router.beforeEach(async (to, _from, next) => {
 
   if (to.matched.some((r) => r.meta?.public)) {
     if ((to.path === '/login' || to.path === '/register') && store.isAuthed && store.role) {
-      next(`/${store.role}`)
+      next(roleHomePath(store.role))
       return
     }
     next()
@@ -107,7 +121,7 @@ router.beforeEach(async (to, _from, next) => {
 
   const expectedRole = to.matched.find((r) => r.meta?.role)?.meta?.role
   if (expectedRole && expectedRole !== store.role) {
-    next(`/${store.role}`)
+    next(roleHomePath(store.role))
     return
   }
 

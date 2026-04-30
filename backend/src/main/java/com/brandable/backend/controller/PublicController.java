@@ -103,7 +103,10 @@ public class PublicController {
 
     @GetMapping("/forum/my/notifications")
     public ApiResponse<List<Map<String, Object>>> myForumNotifications() {
-        return ApiResponse.ok(queryService.myForumNotifications(UserContext.currentUser()));
+        var user = UserContext.currentUser();
+        var list = queryService.myForumNotifications(user);
+        queryService.markForumNotificationsRead(user);
+        return ApiResponse.ok(list);
     }
 
     @PostMapping("/reservations")
@@ -114,7 +117,10 @@ public class PublicController {
 
     @GetMapping("/reservations/my")
     public ApiResponse<List<Map<String, Object>>> myReservations() {
-        return ApiResponse.ok(queryService.myReservations(UserContext.currentUser()));
+        var user = UserContext.currentUser();
+        var list = queryService.myReservations(user);
+        queryService.markReservationNotificationsRead(user);
+        return ApiResponse.ok(list);
     }
 
     @PostMapping("/reviews")

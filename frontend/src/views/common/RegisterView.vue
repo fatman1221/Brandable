@@ -2,7 +2,7 @@
   <div class="register-wrap">
     <div class="register-card panel-card">
       <h1>用户注册</h1>
-      <p class="sub">支持学生与管理员注册（管理员需审核后可登录）</p>
+      <p class="sub">支持学生与教师注册（管理员仅可后台添加）</p>
       <el-form :model="form" @submit.prevent="submit">
         <el-form-item label="账号" label-width="70px"><el-input v-model="form.username" /></el-form-item>
         <el-form-item label="密码" label-width="70px"><el-input v-model="form.password" type="password" show-password /></el-form-item>
@@ -10,10 +10,12 @@
         <el-form-item label="身份" label-width="70px">
           <el-radio-group v-model="form.role">
             <el-radio-button label="student">学生</el-radio-button>
-            <el-radio-button label="admin">管理员</el-radio-button>
+            <el-radio-button label="teacher">教师</el-radio-button>
           </el-radio-group>
         </el-form-item>
         <el-form-item label="院系" label-width="70px"><el-input v-model="form.department" /></el-form-item>
+        <el-form-item v-if="form.role === 'student'" label="班级" label-width="70px"><el-input v-model="form.className" /></el-form-item>
+        <el-form-item v-if="form.role === 'student'" label="学号" label-width="70px"><el-input v-model="form.studentNo" /></el-form-item>
         <el-form-item>
           <el-button type="primary" :loading="loading" @click="submit">注册</el-button>
           <router-link to="/login" class="login-link">已有账号，去登录</router-link>
@@ -37,10 +39,16 @@ const form = reactive({
   fullName: '',
   role: 'student',
   department: '',
+  className: '',
+  studentNo: '',
 })
 
 const submit = async () => {
-  if (!form.username || !form.password || !form.fullName) {
+  if (!form.username || !form.password || !form.fullName || !form.department) {
+    ElMessage.warning('请填写完整注册信息')
+    return
+  }
+  if (form.role === 'student' && (!form.className || !form.studentNo)) {
     ElMessage.warning('请填写完整注册信息')
     return
   }

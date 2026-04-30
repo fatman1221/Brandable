@@ -3,7 +3,7 @@
     <section class="panel-card welcome">
       <div>
         <h2>你好，{{ auth.user?.fullName || '同学' }}</h2>
-        <p>今天是第 {{ weekdayCn }}，你可以快速查看今日课程、近期考试和青年街服务。</p>
+        <p>今天是第 {{ weekdayCn }}，{{ auth.user?.department || '-' }} / {{ auth.user?.className || '-' }} / 学号 {{ auth.user?.studentNo || '-' }}</p>
       </div>
       <div class="quick">
         <router-link to="/student/schedules" class="q">课表查询</router-link>

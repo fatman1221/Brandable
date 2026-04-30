@@ -14,16 +14,29 @@ public interface PlatformQueryMapper {
     List<Map<String, Object>> studentExams(@Param("studentId") Long studentId, @Param("term") String term);
 
     List<Map<String, Object>> studentSchedules(@Param("studentId") Long studentId);
+    List<Map<String, Object>> availableCoursesForStudent(@Param("studentId") Long studentId, @Param("keyword") String keyword);
+    Integer studentCourseExists(@Param("studentId") Long studentId, @Param("courseId") Long courseId, @Param("term") String term);
+    int insertStudentCourse(@Param("studentId") Long studentId, @Param("courseId") Long courseId, @Param("term") String term);
 
     List<Map<String, Object>> emptyClassrooms(@Param("weekday") Integer weekday, @Param("lessonSlot") String lessonSlot);
 
     List<Map<String, Object>> teacherSchedules(@Param("teacherId") Long teacherId, @Param("term") String term);
+    List<Map<String, Object>> teacherScheduleOptions(@Param("teacherId") Long teacherId, @Param("term") String term);
+    int insertTeacherSchedule(@Param("teacherId") Long teacherId, @Param("courseId") Long courseId, @Param("classroomId") Long classroomId,
+                              @Param("weekday") Integer weekday, @Param("lessonSlot") String lessonSlot, @Param("weekRange") String weekRange,
+                              @Param("term") String term);
+    int updateTeacherSchedule(@Param("teacherId") Long teacherId, @Param("id") Long id, @Param("classroomId") Long classroomId,
+                              @Param("weekday") Integer weekday, @Param("lessonSlot") String lessonSlot, @Param("weekRange") String weekRange);
+    int deleteTeacherSchedule(@Param("teacherId") Long teacherId, @Param("id") Long id);
 
     List<Map<String, Object>> teacherCourses(@Param("teacherId") Long teacherId, @Param("term") String term);
 
     List<Map<String, Object>> teacherGrades(@Param("teacherId") Long teacherId, @Param("courseId") Long courseId, @Param("term") String term);
 
     List<Map<String, Object>> teacherCourseStudents(@Param("teacherId") Long teacherId, @Param("courseId") Long courseId, @Param("term") String term);
+    int insertTeacherCourseStudent(@Param("teacherId") Long teacherId, @Param("courseId") Long courseId, @Param("term") String term, @Param("studentId") Long studentId);
+    int deleteTeacherCourseStudent(@Param("teacherId") Long teacherId, @Param("courseId") Long courseId, @Param("term") String term, @Param("studentId") Long studentId);
+    List<Map<String, Object>> searchStudents(@Param("keyword") String keyword);
 
     Integer teacherCourseCount(@Param("teacherId") Long teacherId, @Param("courseId") Long courseId, @Param("term") String term);
 
@@ -81,17 +94,20 @@ public interface PlatformQueryMapper {
     List<Map<String, Object>> myForumReplies(@Param("userId") Long userId);
 
     List<Map<String, Object>> myForumNotifications(@Param("userId") Long userId);
+    int markForumNotificationsRead(@Param("userId") Long userId);
 
     int createReservation(@Param("userId") Long userId, @Param("merchantId") Long merchantId,
                           @Param("reserveTime") String reserveTime, @Param("peopleCount") Integer peopleCount,
                           @Param("remark") String remark);
 
     List<Map<String, Object>> myReservations(@Param("userId") Long userId);
+    int markReservationNotificationsRead(@Param("userId") Long userId);
 
     int createReview(@Param("userId") Long userId, @Param("merchantId") Long merchantId,
                      @Param("rating") Integer rating, @Param("content") String content);
 
     List<Map<String, Object>> merchantReviews(@Param("merchantId") Long merchantId);
+    List<Map<String, Object>> merchantReservations(@Param("merchantId") Long merchantId);
 
     Integer merchantFavoriteExists(@Param("userId") Long userId, @Param("merchantId") Long merchantId);
 
@@ -121,10 +137,11 @@ public interface PlatformQueryMapper {
 
     int insertAdminUser(@Param("username") String username, @Param("fullName") String fullName,
                         @Param("passwordHash") String passwordHash, @Param("roleCode") String roleCode,
-                        @Param("department") String department, @Param("status") String status);
+                        @Param("department") String department, @Param("merchantId") Long merchantId,
+                        @Param("status") String status);
 
     int updateAdminUser(@Param("id") Long id, @Param("fullName") String fullName,
-                        @Param("roleCode") String roleCode, @Param("department") String department,
+                        @Param("roleCode") String roleCode, @Param("department") String department, @Param("merchantId") Long merchantId,
                         @Param("status") String status);
 
     List<Map<String, Object>> adminCourses();
@@ -136,8 +153,13 @@ public interface PlatformQueryMapper {
     int updateAdminCourse(@Param("id") Long id, @Param("courseNo") String courseNo, @Param("courseName") String courseName,
                           @Param("credit") BigDecimal credit, @Param("teacherId") Long teacherId,
                           @Param("term") String term, @Param("status") String status);
+    int deleteCourseTeachersByCourse(@Param("courseId") Long courseId);
+    int insertCourseTeacher(@Param("teacherId") Long teacherId, @Param("courseId") Long courseId, @Param("term") String term);
 
     List<Map<String, Object>> adminSchedules();
+    int updateAdminSchedule(@Param("id") Long id, @Param("classroomId") Long classroomId,
+                            @Param("weekday") Integer weekday, @Param("lessonSlot") String lessonSlot,
+                            @Param("weekRange") String weekRange, @Param("term") String term);
 
     List<Map<String, Object>> adminMerchants();
 

@@ -1,4 +1,4 @@
-﻿import axios from 'axios'
+import axios from 'axios'
 import { useAuthStore } from '../stores/auth'
 
 const http = axios.create({
@@ -16,7 +16,16 @@ http.interceptors.request.use((config) => {
 
 http.interceptors.response.use(
   (res) => res.data,
-  (err) => Promise.reject(err.response?.data?.message || err.message)
+  (err) => {
+    if (err.response?.status === 401) {
+      const store = useAuthStore()
+      store.logout()
+      if (window.location.pathname !== '/login') {
+        window.location.href = '/login'
+      }
+    }
+    return Promise.reject(err.response?.data?.message || err.message)
+  }
 )
 
 export default http

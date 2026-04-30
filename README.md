@@ -34,6 +34,7 @@ mvn spring-boot:run
 初始化测试账号（启动时自动创建，默认密码统一 `123456`）：
 - `student01`（学生）
 - `teacher01`（教师）
+- `merchant01`（商家）
 - `admin01`（管理员）
 
 ## 4. 启动前端

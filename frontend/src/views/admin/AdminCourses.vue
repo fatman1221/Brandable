@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div class="panel-card">
     <div class="top-row">
       <h2 class="page-title">课程管理</h2>
@@ -67,12 +67,11 @@ const openCreate = () => {
 
 const openEdit = (row) => {
   editingId.value = row.id
-  const teacher = teachers.value.find((x) => x.full_name === row.teacher_name)
   Object.assign(form, {
     courseNo: row.course_no,
     courseName: row.course_name,
     credit: Number(row.credit),
-    teacherId: teacher?.id || null,
+    teacherId: row.teacher_id || null,
     term: row.term,
     status: row.status || 'OPEN',
   })

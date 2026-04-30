@@ -5,6 +5,8 @@ import com.brandable.backend.security.UserContext;
 import com.brandable.backend.service.PlatformQueryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -31,6 +33,18 @@ public class StudentController {
     @GetMapping("/schedules")
     public ApiResponse<List<Map<String, Object>>> schedules() {
         return ApiResponse.ok(queryService.studentSchedules(UserContext.currentUser().getId()));
+    }
+    @GetMapping("/courses/available")
+    public ApiResponse<List<Map<String, Object>>> availableCourses(@RequestParam(required = false) String keyword) {
+        return ApiResponse.ok(queryService.availableCoursesForStudent(UserContext.currentUser().getId(), keyword));
+    }
+    @PostMapping("/courses/join")
+    public ApiResponse<String> joinCourse(@RequestBody Map<String, Object> request) {
+        Long courseId = request.get("courseId") == null ? null : Long.valueOf(String.valueOf(request.get("courseId")));
+        String term = String.valueOf(request.get("term"));
+        if (courseId == null || term == null || term.isBlank()) return ApiResponse.fail("courseId/term required");
+        queryService.studentJoinCourse(UserContext.currentUser().getId(), courseId, term);
+        return ApiResponse.ok("joined");
     }
 
     @GetMapping("/classrooms/empty")

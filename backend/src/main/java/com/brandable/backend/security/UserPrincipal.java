@@ -16,15 +16,21 @@ public class UserPrincipal implements UserDetails {
     private final String role;
     private final String fullName;
     private final String department;
+    private final String className;
+    private final String studentNo;
+    private final Long merchantId;
     private final String status;
 
-    public UserPrincipal(Long id, String username, String password, String role, String fullName, String department, String status) {
+    public UserPrincipal(Long id, String username, String password, String role, String fullName, String department, String className, String studentNo, Long merchantId, String status) {
         this.id = id;
         this.username = username;
         this.password = password;
         this.role = role;
         this.fullName = fullName;
         this.department = department;
+        this.className = className;
+        this.studentNo = studentNo;
+        this.merchantId = merchantId;
         this.status = status;
     }
 

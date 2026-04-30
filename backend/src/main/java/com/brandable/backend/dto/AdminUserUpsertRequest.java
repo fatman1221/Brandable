@@ -12,6 +12,7 @@ public class AdminUserUpsertRequest {
     @NotBlank
     private String roleCode;
     private String department;
+    private Long merchantId;
     @NotBlank
     private String status;
 }

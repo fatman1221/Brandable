@@ -32,6 +32,14 @@ public class PlatformQueryService {
     public List<Map<String, Object>> studentSchedules(Long studentId) {
         return mapper.studentSchedules(studentId);
     }
+    public List<Map<String, Object>> availableCoursesForStudent(Long studentId, String keyword) {
+        return mapper.availableCoursesForStudent(studentId, keyword);
+    }
+    public int studentJoinCourse(Long studentId, Long courseId, String term) {
+        Integer exists = mapper.studentCourseExists(studentId, courseId, term);
+        if (exists != null && exists > 0) return 0;
+        return mapper.insertStudentCourse(studentId, courseId, term);
+    }
 
     public List<Map<String, Object>> emptyClassrooms(Integer weekday, String lessonSlot) {
         return mapper.emptyClassrooms(weekday, lessonSlot);
@@ -39,6 +47,18 @@ public class PlatformQueryService {
 
     public List<Map<String, Object>> teacherSchedules(Long teacherId, String term) {
         return mapper.teacherSchedules(teacherId, term);
+    }
+    public List<Map<String, Object>> teacherScheduleOptions(Long teacherId, String term) {
+        return mapper.teacherScheduleOptions(teacherId, term);
+    }
+    public int createTeacherSchedule(Long teacherId, Long courseId, Long classroomId, Integer weekday, String lessonSlot, String weekRange, String term) {
+        return mapper.insertTeacherSchedule(teacherId, courseId, classroomId, weekday, lessonSlot, weekRange, term);
+    }
+    public int updateTeacherSchedule(Long teacherId, Long id, Long classroomId, Integer weekday, String lessonSlot, String weekRange) {
+        return mapper.updateTeacherSchedule(teacherId, id, classroomId, weekday, lessonSlot, weekRange);
+    }
+    public int deleteTeacherSchedule(Long teacherId, Long id) {
+        return mapper.deleteTeacherSchedule(teacherId, id);
     }
 
     public List<Map<String, Object>> teacherCourses(Long teacherId, String term) {
@@ -51,6 +71,15 @@ public class PlatformQueryService {
 
     public List<Map<String, Object>> teacherCourseStudents(Long teacherId, Long courseId, String term) {
         return mapper.teacherCourseStudents(teacherId, courseId, term);
+    }
+    public int addTeacherCourseStudent(Long teacherId, Long courseId, String term, Long studentId) {
+        return mapper.insertTeacherCourseStudent(teacherId, courseId, term, studentId);
+    }
+    public int removeTeacherCourseStudent(Long teacherId, Long courseId, String term, Long studentId) {
+        return mapper.deleteTeacherCourseStudent(teacherId, courseId, term, studentId);
+    }
+    public List<Map<String, Object>> searchStudents(String keyword) {
+        return mapper.searchStudents(keyword);
     }
 
     public int upsertGrade(Long teacherId, Long studentId, Long courseId, String term, Double score, Double gpa) {
@@ -155,6 +184,9 @@ public class PlatformQueryService {
     public List<Map<String, Object>> myForumNotifications(UserPrincipal user) {
         return mapper.myForumNotifications(user.getId());
     }
+    public int markForumNotificationsRead(UserPrincipal user) {
+        return mapper.markForumNotificationsRead(user.getId());
+    }
 
     public int createReservation(UserPrincipal user, Long merchantId, String reserveTime, Integer peopleCount, String remark) {
         return mapper.createReservation(user.getId(), merchantId, reserveTime, peopleCount, remark);
@@ -163,6 +195,9 @@ public class PlatformQueryService {
     public List<Map<String, Object>> myReservations(UserPrincipal user) {
         return mapper.myReservations(user.getId());
     }
+    public int markReservationNotificationsRead(UserPrincipal user) {
+        return mapper.markReservationNotificationsRead(user.getId());
+    }
 
     public int createReview(UserPrincipal user, Long merchantId, Integer rating, String content) {
         return mapper.createReview(user.getId(), merchantId, rating, content);
@@ -170,6 +205,9 @@ public class PlatformQueryService {
 
     public List<Map<String, Object>> merchantReviews(Long merchantId) {
         return mapper.merchantReviews(merchantId);
+    }
+    public List<Map<String, Object>> merchantReservations(Long merchantId) {
+        return mapper.merchantReservations(merchantId);
     }
 
     public boolean toggleMerchantFavorite(UserPrincipal user, Long merchantId) {
@@ -190,12 +228,12 @@ public class PlatformQueryService {
         return mapper.adminUsers();
     }
 
-    public int createAdminUser(String username, String fullName, String roleCode, String department, String status) {
-        return mapper.insertAdminUser(username, fullName, passwordEncoder.encode("123456"), roleCode, department, status);
+    public int createAdminUser(String username, String fullName, String roleCode, String department, Long merchantId, String status) {
+        return mapper.insertAdminUser(username, fullName, passwordEncoder.encode("123456"), roleCode, department, merchantId, status);
     }
 
-    public int updateAdminUser(Long id, String fullName, String roleCode, String department, String status) {
-        return mapper.updateAdminUser(id, fullName, roleCode, department, status);
+    public int updateAdminUser(Long id, String fullName, String roleCode, String department, Long merchantId, String status) {
+        return mapper.updateAdminUser(id, fullName, roleCode, department, merchantId, status);
     }
 
     public List<Map<String, Object>> adminCourses() {
@@ -203,15 +241,30 @@ public class PlatformQueryService {
     }
 
     public int createAdminCourse(String courseNo, String courseName, BigDecimal credit, Long teacherId, String term, String status) {
-        return mapper.insertAdminCourse(courseNo, courseName, credit, teacherId, term, status);
+        int rows = mapper.insertAdminCourse(courseNo, courseName, credit, teacherId, term, status);
+        List<Map<String, Object>> courses = mapper.adminCourses();
+        Long id = courses.stream()
+                .filter(c -> courseNo.equals(c.get("course_no")) && term.equals(c.get("term")))
+                .map(c -> ((Number) c.get("id")).longValue())
+                .findFirst().orElse(null);
+        if (id != null) {
+            mapper.insertCourseTeacher(teacherId, id, term);
+        }
+        return rows;
     }
 
     public int updateAdminCourse(Long id, String courseNo, String courseName, BigDecimal credit, Long teacherId, String term, String status) {
-        return mapper.updateAdminCourse(id, courseNo, courseName, credit, teacherId, term, status);
+        int rows = mapper.updateAdminCourse(id, courseNo, courseName, credit, teacherId, term, status);
+        mapper.deleteCourseTeachersByCourse(id);
+        mapper.insertCourseTeacher(teacherId, id, term);
+        return rows;
     }
 
     public List<Map<String, Object>> adminSchedules() {
         return mapper.adminSchedules();
+    }
+    public int updateAdminSchedule(Long id, Long classroomId, Integer weekday, String lessonSlot, String weekRange, String term) {
+        return mapper.updateAdminSchedule(id, classroomId, weekday, lessonSlot, weekRange, term);
     }
 
     public List<Map<String, Object>> adminMerchants() {

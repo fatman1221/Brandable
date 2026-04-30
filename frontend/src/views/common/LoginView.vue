@@ -3,7 +3,7 @@
     <div class="login-card">
       <div class="left">
         <h1 class="title">工大青年街综合服务平台</h1>
-        <p class="sub">统一认证入口，按角色自动进入学生端 / 教师端 / 管理后台</p>
+        <p class="sub">统一认证入口，按角色自动进入学生端 / 教师端 / 商家端 / 管理后台</p>
         <ul class="feature">
           <li>教务查询与成绩管理</li>
           <li>青年街商户与服务信息</li>
@@ -20,7 +20,7 @@
 
         <el-form v-if="mode === 'login'" :model="loginForm" @submit.prevent="onLogin">
           <el-form-item>
-            <el-input v-model="loginForm.username" placeholder="账号：student01 / teacher01 / admin01" />
+            <el-input v-model="loginForm.username" placeholder="账号：student01 / teacher01 / merchant01 / admin01" />
           </el-form-item>
           <el-form-item>
             <el-input v-model="loginForm.password" show-password placeholder="密码：123456" />
@@ -89,6 +89,11 @@ const registerForm = reactive({
   department: '',
 })
 
+const roleHomePath = (role) => {
+  if (role === 'merchant') return '/merchant-center'
+  return `/${role || 'student'}`
+}
+
 const switchMode = (nextMode) => {
   mode.value = nextMode
   router.replace(nextMode === 'register' ? '/register' : '/login')
@@ -109,7 +114,7 @@ const onLogin = async () => {
   loading.value = true
   try {
     const data = await auth.login(loginForm)
-    router.push(`/${data.role}`)
+    router.push(roleHomePath(data.role))
   } catch (err) {
     ElMessage.error(String(err))
   } finally {

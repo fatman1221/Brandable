@@ -26,6 +26,9 @@ public class CustomUserDetailsService implements UserDetailsService {
                 user.getRoleCode(),
                 user.getFullName(),
                 user.getDepartment(),
+                user.getClassName(),
+                user.getStudentNo(),
+                user.getMerchantId(),
                 user.getStatus()
         );
     }

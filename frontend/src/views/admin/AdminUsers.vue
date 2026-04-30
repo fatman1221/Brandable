@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div class="panel-card">
     <div class="top-row">
       <h2 class="page-title">用户管理</h2>
@@ -11,6 +11,7 @@
       <el-table-column prop="full_name" label="姓名" />
       <el-table-column prop="role_code" label="角色" />
       <el-table-column prop="department" label="院系/部门" />
+      <el-table-column prop="merchant_id" label="商户ID" width="100" />
       <el-table-column prop="status" label="状态" />
       <el-table-column label="操作" width="110">
         <template #default="{ row }">
@@ -27,10 +28,12 @@
           <el-select v-model="form.roleCode" style="width: 100%">
             <el-option label="student" value="student" />
             <el-option label="teacher" value="teacher" />
+            <el-option label="merchant" value="merchant" />
             <el-option label="admin" value="admin" />
           </el-select>
         </el-form-item>
         <el-form-item label="部门"><el-input v-model="form.department" /></el-form-item>
+        <el-form-item v-if="form.roleCode === 'merchant'" label="商户ID"><el-input-number v-model="form.merchantId" :min="1" /></el-form-item>
         <el-form-item label="状态">
           <el-select v-model="form.status" style="width: 100%">
             <el-option label="ENABLED" value="ENABLED" />
@@ -54,7 +57,7 @@ import http from '../../api/http'
 const rows = ref([])
 const visible = ref(false)
 const editingId = ref(0)
-const form = reactive({ username: '', fullName: '', roleCode: 'student', department: '', status: 'ENABLED' })
+const form = reactive({ username: '', fullName: '', roleCode: 'student', department: '', merchantId: null, status: 'ENABLED' })
 
 const load = async () => {
   const res = await http.get('/admin/users')
@@ -63,7 +66,7 @@ const load = async () => {
 
 const openCreate = () => {
   editingId.value = 0
-  Object.assign(form, { username: '', fullName: '', roleCode: 'student', department: '', status: 'ENABLED' })
+  Object.assign(form, { username: '', fullName: '', roleCode: 'student', department: '', merchantId: null, status: 'ENABLED' })
   visible.value = true
 }
 
@@ -74,6 +77,7 @@ const openEdit = (row) => {
     fullName: row.full_name,
     roleCode: row.role_code,
     department: row.department,
+    merchantId: row.merchant_id || null,
     status: row.status,
   })
   visible.value = true

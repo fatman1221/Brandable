@@ -5,6 +5,9 @@ create table if not exists sys_user (
     password_hash varchar(128) not null,
     role_code varchar(32) not null,
     department varchar(64),
+    class_name varchar(64),
+    student_no varchar(32),
+    merchant_id bigint,
     status varchar(16) not null default 'ENABLED',
     created_at datetime not null,
     updated_at datetime not null
@@ -30,6 +33,17 @@ create table if not exists classroom (
 
 create table if not exists course_schedule (
     id bigint primary key auto_increment,
+    course_id bigint not null,
+    classroom_id bigint,
+    weekday int not null,
+    lesson_slot varchar(16) not null,
+    week_range varchar(32) not null,
+    term varchar(32) not null
+);
+
+create table if not exists user_course_schedule (
+    id bigint primary key auto_increment,
+    teacher_id bigint not null,
     course_id bigint not null,
     classroom_id bigint,
     weekday int not null,
@@ -122,7 +136,8 @@ create table if not exists forum_reply (
     user_id bigint not null,
     content text not null,
     status varchar(16) not null default 'NORMAL',
-    created_at datetime not null
+    created_at datetime not null,
+    notification_read tinyint not null default 0
 );
 
 create table if not exists forum_post_like (
@@ -149,7 +164,8 @@ create table if not exists reservation (
     people_count int not null,
     remark varchar(255),
     status varchar(16) not null default 'PENDING',
-    created_at datetime not null
+    created_at datetime not null,
+    notification_read tinyint not null default 0
 );
 
 create table if not exists review (

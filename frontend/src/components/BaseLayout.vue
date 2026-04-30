@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div class="app-shell">
     <header class="top-nav">
       <div class="brand-wrap">
@@ -20,10 +20,10 @@
       <div class="user-actions">
         <span class="user-name">{{ auth.user?.fullName }}</span>
         <el-badge :value="Number(todo.forumNotifications || 0)" :hidden="Number(todo.forumNotifications || 0) === 0">
-          <router-link class="todo-link" :to="`/${rolePrefix}/forum`">互动</router-link>
+          <router-link class="todo-link" :to="forumPath">互动</router-link>
         </el-badge>
         <el-badge :value="Number(todo.pendingReservations || 0)" :hidden="Number(todo.pendingReservations || 0) === 0">
-          <router-link class="todo-link" :to="`/${rolePrefix}/merchants`">预约</router-link>
+          <router-link class="todo-link" :to="merchantPath">预约</router-link>
         </el-badge>
         <el-button type="primary" plain @click="onLogout">退出</el-button>
       </div>
@@ -51,6 +51,8 @@ const route = useRoute()
 const auth = useAuthStore()
 const todo = reactive({ forumNotifications: 0, pendingReservations: 0 })
 const rolePrefix = computed(() => auth.role || 'student')
+const forumPath = computed(() => (auth.role === 'merchant' ? '/merchant-center' : `/${rolePrefix.value}/forum`))
+const merchantPath = computed(() => (auth.role === 'merchant' ? '/merchant-center' : `/${rolePrefix.value}/merchants`))
 let timer = null
 
 const loadTodo = async () => {

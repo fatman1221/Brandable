@@ -17,6 +17,9 @@ public class SysUser {
     private String passwordHash;
     private String roleCode;
     private String department;
+    private String className;
+    private String studentNo;
+    private Long merchantId;
     private String status;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;

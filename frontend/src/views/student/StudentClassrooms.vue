@@ -1,11 +1,16 @@
-﻿<template>
+<template>
   <div class="panel-card">
     <h2 class="page-title">空教室查询</h2>
     <div class="filters">
       <el-select v-model="weekday" style="width: 120px">
         <el-option v-for="w in [1,2,3,4,5,6,7]" :key="w" :label="`星期${w}`" :value="w" />
       </el-select>
-      <el-input v-model="lessonSlot" style="width: 160px" placeholder="节次，如 1-2" />
+      <el-select v-model="lessonSlot" style="width: 160px">
+        <el-option label="1-2" value="1-2" />
+        <el-option label="3-4" value="3-4" />
+        <el-option label="5-6" value="5-6" />
+        <el-option label="7-8" value="7-8" />
+      </el-select>
       <el-button type="primary" @click="load">查询</el-button>
     </div>
     <el-table :data="rows" stripe>

@@ -122,7 +122,11 @@ const reserve = () => {
     router.push(`/${auth.role}/merchants`)
     return
   }
-  ElMessage.info('管理员不支持前台预约，请使用学生或教师账号')
+  if (auth.role === 'merchant') {
+    router.push('/merchant-center')
+    return
+  }
+  ElMessage.info('管理员不支持前台预约，请使用学生/教师/商家账号')
 }
 
 const openReviews = async (merchant) => {
